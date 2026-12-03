@@ -1,0 +1,209 @@
+<Window x:Class="FakeFloat.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="clr-namespace:FakeFloat.Models"
+        Title="FakeFloat"
+        Height="640"
+        Width="920"
+        MinHeight="500"
+        MinWidth="760"
+        Background="{StaticResource BgBrush}"
+        WindowStartupLocation="CenterScreen">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Padding="22,16,22,12" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="FakeFloat" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                    <TextBlock Margin="0,4,0,0"
+                               Foreground="{StaticResource MutedBrush}"
+                               Text="把窗口、屏幕区域或整台显示器变成可调透明度和帧率的实时置顶浮窗。浮窗只用于观看，不会把点击或滚动传回源窗口。"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource GhostButton}" Content="退出" Click="OnExitApp" Margin="0,0,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Margin="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.05*"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="0.95*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="16" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="新建浮窗" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Separator Background="{StaticResource BorderBrushSubtle}" Margin="0,14,0,14"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="默认透明度" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"/>
+                                <DockPanel>
+                                    <TextBlock x:Name="DefaultOpacityLabel" DockPanel.Dock="Right" Width="40" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                                    <Slider x:Name="DefaultOpacitySlider"
+                                            Minimum="20"
+                                            Maximum="100"
+                                            Value="100"
+                                            TickFrequency="1"
+                                            IsSnapToTickEnabled="True"
+                                            ValueChanged="OnDefaultOpacityChanged"/>
+                                </DockPanel>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="默认帧率" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"/>
+                                <ComboBox x:Name="DefaultFpsCombo"/>
+                            </StackPanel>
+                        </Grid>
+                        <Button x:Name="StartButton"
+                                Style="{StaticResource AccentButton}"
+                                Content="开始浮窗"
+                                Margin="0,16,0,0"
+                                HorizontalAlignment="Stretch"
+                                Click="OnStartFloater"/>
+                    </StackPanel>
+
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Top">
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <RadioButton x:Name="WindowSourceRadio" Content="窗口" IsChecked="True" Checked="OnSourceKindChanged"/>
+                                <RadioButton x:Name="RegionSourceRadio" Content="区域" Checked="OnSourceKindChanged"/>
+                                <RadioButton x:Name="MonitorSourceRadio" Content="显示器" Checked="OnSourceKindChanged"/>
+                            </StackPanel>
+                            <DockPanel Margin="0,0,0,10">
+                                <Button DockPanel.Dock="Right"
+                                        Style="{StaticResource GhostButton}"
+                                        Content="刷新"
+                                        Click="OnRefresh"
+                                        Padding="10,5"/>
+                                <TextBlock x:Name="SourceHint"
+                                           Foreground="{StaticResource MutedBrush}"
+                                           VerticalAlignment="Center"
+                                           Text="选择要浮起的应用程序窗口"/>
+                            </DockPanel>
+                        </StackPanel>
+
+                        <Grid>
+                            <ListBox x:Name="WindowList">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type models:WindowEntry}">
+                                        <DockPanel>
+                                            <Image DockPanel.Dock="Left"
+                                                   Width="16"
+                                                   Height="16"
+                                                   Margin="0,0,8,0"
+                                                   Source="{Binding Icon}"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Subtitle}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <ListBox x:Name="MonitorList" Visibility="Collapsed">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type models:MonitorEntry}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding DeviceName}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <Border x:Name="RegionPanel"
+                                    Visibility="Collapsed"
+                                    Background="{StaticResource CardBrush}"
+                                    BorderBrush="{StaticResource BorderBrushSubtle}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="18"
+                                    VerticalAlignment="Top">
+                                <StackPanel>
+                                    <TextBlock Text="拖选屏幕上的一块矩形区域，松开鼠标后会立刻生成浮窗。" TextWrapping="Wrap"/>
+                                    <TextBlock Margin="0,8,0,0"
+                                               Foreground="{StaticResource MutedBrush}"
+                                               TextWrapping="Wrap"
+                                               Text="如果选区跨越多台显示器，将只捕获与选区交集最大的那台显示器上的部分。"/>
+                                    <Button Style="{StaticResource GhostButton}"
+                                            Content="拖选屏幕区域"
+                                            Margin="0,16,0,0"
+                                            HorizontalAlignment="Left"
+                                            Click="OnPickRegion"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </DockPanel>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Background="{StaticResource PanelBrush}" CornerRadius="12" Padding="16" BorderBrush="{StaticResource BorderBrushSubtle}" BorderThickness="1">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBlock Text="当前浮窗" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="FloaterCountText"
+                                   DockPanel.Dock="Right"
+                                   Foreground="{StaticResource MutedBrush}"
+                                   VerticalAlignment="Center"
+                                   HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <TextBlock x:Name="EmptyHint"
+                               DockPanel.Dock="Top"
+                               Margin="0,12,0,0"
+                               Foreground="{StaticResource MutedBrush}"
+                               TextWrapping="Wrap"
+                               Text="还没有浮窗。从左侧选择窗口、区域或显示器，然后点击「开始浮窗」。关闭本窗口后，已有浮窗会继续留在最上层，可从托盘图标重新打开主面板。"/>
+                    <ListBox x:Name="FloaterList">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:FloaterViewModel}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <Button DockPanel.Dock="Right"
+                                                Style="{StaticResource DangerGhostButton}"
+                                                Content="关闭"
+                                                Padding="10,4"
+                                                Click="OnCloseFloater"/>
+                                        <Button DockPanel.Dock="Right"
+                                                Style="{StaticResource GhostButton}"
+                                                Content="显示"
+                                                Padding="10,4"
+                                                Margin="0,0,8,0"
+                                                Click="OnShowFloater"/>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding KindLabel}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock DockPanel.Dock="Left" Text="透明度" Foreground="{StaticResource MutedBrush}" Width="52" VerticalAlignment="Center"/>
+                                        <TextBlock DockPanel.Dock="Right" Width="36" Text="{Binding OpacityPercent, StringFormat={}{0}%}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+                                        <Slider Minimum="20" Maximum="100" Value="{Binding OpacityPercent, Mode=TwoWay}" TickFrequency="1" IsSnapToTickEnabled="True"/>
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Text="帧率" Foreground="{StaticResource MutedBrush}" Width="52" VerticalAlignment="Center"/>
+                                        <ComboBox x:Name="FloaterFpsCombo"
+                                                  SelectionChanged="OnFloaterFpsChanged"
+                                                  Loaded="OnFloaterFpsLoaded"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

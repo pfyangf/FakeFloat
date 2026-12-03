@@ -1,0 +1,83 @@
+<Window x:Class="FakeFloat.Windows.FloaterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="FakeFloat"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        Background="#000000"
+        MinWidth="180"
+        MinHeight="120"
+        UseLayoutRounding="True"
+        MouseEnter="OnMouseEnter"
+        MouseLeave="OnMouseLeave"
+        PreviewMouseRightButtonUp="OnContextMenu">
+    <Grid>
+        <Image x:Name="PreviewImage"
+               Stretch="Uniform"
+               RenderOptions.BitmapScalingMode="LowQuality"
+               SnapsToDevicePixels="True" />
+
+        <Border x:Name="OverlayBar"
+                VerticalAlignment="Top"
+                Background="#E00E1116"
+                Padding="8,6"
+                Opacity="0"
+                IsHitTestVisible="False">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TitleText"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="#E8EDF4"
+                           Margin="0,0,10,0"
+                           FontSize="12"/>
+                <ComboBox x:Name="FpsCombo"
+                          Grid.Column="1"
+                          Width="96"
+                          VerticalAlignment="Center"
+                          Margin="0,0,8,0"
+                          SelectionChanged="OnFpsChanged"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <TextBlock Text="透明" Foreground="#8B97A8" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <Slider x:Name="OpacitySlider"
+                            Width="90"
+                            Minimum="20"
+                            Maximum="100"
+                            VerticalAlignment="Center"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            ValueChanged="OnOpacityChanged"/>
+                    <TextBlock x:Name="OpacityLabel"
+                               Width="36"
+                               Margin="6,0,0,0"
+                               Foreground="#8B97A8"
+                               FontSize="11"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button x:Name="MainPanelButton"
+                        Grid.Column="3"
+                        Style="{StaticResource IconButton}"
+                        ToolTip="打开主面板"
+                        Click="OnOpenMain"
+                        Content="☰"
+                        Margin="0,0,2,0"/>
+                <Button x:Name="CloseButton"
+                        Grid.Column="4"
+                        Style="{StaticResource IconButton}"
+                        Foreground="#F97171"
+                        ToolTip="关闭浮窗"
+                        Content="×"
+                        FontSize="16"
+                        Click="OnClose"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

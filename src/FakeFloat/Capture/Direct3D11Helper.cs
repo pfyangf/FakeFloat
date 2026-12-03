@@ -1,0 +1,118 @@
+using System.Runtime.InteropServices;
+using SharpGen.Runtime;
+using Vortice.Direct3D;
+using Vortice.Direct3D11;
+using Vortice.DXGI;
+using Windows.Graphics.DirectX.Direct3D11;
+using WinRT;
+
+namespace FakeFloat.Capture;
+
+internal static class Direct3D11Helper
+{
+    private static readonly Guid Id3D11Texture2D = new("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
+
+    public static (ID3D11Device Device, ID3D11DeviceContext Context, IDirect3DDevice WinRtDevice) CreateDevices()
+    {
+        FeatureLevel[] levels =
+        [
+            FeatureLevel.Level_11_1,
+            FeatureLevel.Level_11_0,
+            FeatureLevel.Level_10_1,
+            FeatureLevel.Level_10_0
+        ];
+
+        if (!TryCreateDevice(DriverType.Hardware, levels, out ID3D11Device? device, out ID3D11DeviceContext? context)
+            || device is null
+            || context is null)
+        {
+            if (!TryCreateDevice(DriverType.Warp, levels, out device, out context)
+                || device is null
+                || context is null)
+            {
+                throw new InvalidOperationException("无法创建 Direct3D 11 设备，硬件加速与 WARP 都失败了。");
+            }
+        }
+
+        IDirect3DDevice winRtDevice = CreateWinRtDevice(device);
+        return (device, context, winRtDevice);
+    }
+
+    private static bool TryCreateDevice(
+        DriverType driverType,
+        FeatureLevel[] levels,
+        out ID3D11Device? device,
+        out ID3D11DeviceContext? context)
+    {
+        Result result = D3D11.D3D11CreateDevice(
+            IntPtr.Zero,
+            driverType,
+            IntPtr.Zero,
+            (uint)DeviceCreationFlags.BgraSupport,
+            levels,
+            (uint)levels.Length,
+            D3D11.SdkVersion,
+            out ID3D11Device createdDevice,
+            out FeatureLevel _,
+            out ID3D11DeviceContext createdContext);
+        if (result.Failure)
+        {
+            device = null;
+            context = null;
+            return false;
+        }
+
+        device = createdDevice;
+        context = createdContext;
+        return device is not null && context is not null;
+    }
+
+    public static IDirect3DDevice CreateWinRtDevice(ID3D11Device device)
+    {
+        using IDXGIDevice dxgiDevice = device.QueryInterface<IDXGIDevice>();
+        int hr = Native.NativeMethods.CreateDirect3D11DeviceFromDXGIDevice(dxgiDevice.NativePointer, out IntPtr inspectable);
+        Marshal.ThrowExceptionForHR(hr);
+        try
+        {
+            return MarshalInspectable<IDirect3DDevice>.FromAbi(inspectable);
+        }
+        finally
+        {
+            Marshal.Release(inspectable);
+        }
+    }
+
+    public static ID3D11Texture2D CreateTextureFromSurface(IDirect3DSurface surface)
+    {
+        IntPtr unknown = MarshalInspectable<IDirect3DSurface>.FromManaged(surface);
+        try
+        {
+            Guid accessIid = typeof(IDirect3DDxgiInterfaceAccess).GUID;
+            Marshal.ThrowExceptionForHR(Marshal.QueryInterface(unknown, ref accessIid, out IntPtr accessPtr));
+            try
+            {
+                var access = (IDirect3DDxgiInterfaceAccess)Marshal.GetObjectForIUnknown(accessPtr);
+                Guid textureIid = Id3D11Texture2D;
+                Marshal.ThrowExceptionForHR(access.GetInterface(ref textureIid, out IntPtr texturePtr));
+                return new ID3D11Texture2D(texturePtr);
+            }
+            finally
+            {
+                Marshal.Release(accessPtr);
+            }
+        }
+        finally
+        {
+            Marshal.Release(unknown);
+        }
+    }
+
+    [ComImport]
+    [Guid("A9B3D012-3DF2-4EE3-B8D1-8695F457D3C1")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IDirect3DDxgiInterfaceAccess
+    {
+        [PreserveSig]
+        int GetInterface([In] ref Guid iid, out IntPtr result);
+    }
+}
