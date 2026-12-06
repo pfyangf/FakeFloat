@@ -56,3 +56,10 @@ Desktop.ini
 *.swp
 .idea/
 *.code-workspace
+
+## Publish / installer output
+publish/
+installer/Output/
+artifacts/
+*.exe
+!src/**/*.exe

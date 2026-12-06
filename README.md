@@ -30,6 +30,20 @@ FakeFloat 是一款 Windows 桌面工具，可以把应用程序窗口、用户�
 
 ARM64 不是当前的一等目标。
 
+## 下载和安装
+
+推荐直接使用安装包（自包含 .NET 运行时，一般不需要管理员权限）：
+
+1. 打开 [Releases](https://github.com/pfyangf/FakeFloat/releases) 页面，下载最新的 `FakeFloat-Setup-*.exe`
+2. 双击运行安装向导
+3. 默认安装到当前用户目录：`%LOCALAPPDATA%\Programs\FakeFloat`
+4. 安装完成后可从开始菜单启动；安装时也可勾选创建桌面快捷方式
+5. 卸载：在 Windows「已安装的应用」里找到 FakeFloat，或使用开始菜单中的卸载项
+
+当前安装包**未做代码签名**。Windows SmartScreen 或浏览器可能提示「未知发布者」——只要确认文件来自上述 GitHub Release，即可选择「仍要运行 / 保留」。
+
+若 Release 尚不可用，也可到仓库的 [Actions](https://github.com/pfyangf/FakeFloat/actions/workflows/release.yml) 里下载同一次构建产出的 Artifact（需登录 GitHub）。
+
 ## 如何构建和运行
 
 请在 **Windows 10 / 11 x64** 上构建。本仓库可以在其他系统上阅读源码，但无法在 Linux 或 macOS 上编译、运行这个原生 WPF 应用。
@@ -59,13 +73,31 @@ dotnet build FakeFloat.sln -c Release
 dotnet run --project src\FakeFloat\FakeFloat.csproj -c Release
 ```
 
-生成结果位于 `src\FakeFloat\bin\Release\net8.0-windows10.0.19041.0\`。也可以发布为独立目录：
+生成结果位于 `src\FakeFloat\bin\Release\net8.0-windows10.0.19041.0\`。
+
+### 发布自包含目录（无需目标机安装 .NET）
 
 ```powershell
-dotnet publish src\FakeFloat\FakeFloat.csproj -c Release -r win-x64 --self-contained false -o .\publish
+dotnet publish src\FakeFloat\FakeFloat.csproj -c Release -r win-x64 --self-contained true -o .\publish\win-x64
 ```
 
-然后运行 `publish\FakeFloat.exe`。若目标电脑没有安装 .NET 8 桌面运行时，把 `--self-contained false` 改成 `--self-contained true`。
+然后运行 `publish\win-x64\FakeFloat.exe`。
+
+### 在 Windows 上本地构建安装包
+
+需要额外安装 [Inno Setup 6](https://jrsoftware.org/isinfo.php)（也可用 Chocolatey：`choco install innosetup -y`）。
+
+```powershell
+# 默认生成 installer\Output\FakeFloat-Setup-1.0.0.exe
+.\scripts\build-installer.ps1
+
+# 或指定版本号
+.\scripts\build-installer.ps1 -Version 1.0.1
+```
+
+脚本会先做 self-contained `win-x64` 发布，再用 `installer\FakeFloat.iss` 生成安装程序（开始菜单快捷方式、可选桌面快捷方式、卸载支持；默认安装到当前用户目录）。
+
+推送到 `main`（或在 Actions 里手动运行 **Build installer and release**）后，GitHub Actions 会在 `windows-latest` 上自动构建，并把安装包挂到对应的 [GitHub Release](https://github.com/pfyangf/FakeFloat/releases)（例如 `v1.0.0`）。
 
 ## 使用说明
 
@@ -104,4 +136,7 @@ src/FakeFloat/                 WPF 应用项目
   Capture/                     图形捕获与帧拷贝
   Windows/                     浮窗与区域选择
   Services/FloaterManager.cs   多浮窗管理
+installer/FakeFloat.iss        Inno Setup 安装脚本
+scripts/build-installer.ps1    本机一键发布并打包
+.github/workflows/release.yml  在 Windows runner 上构建并发布安装包
 ```
