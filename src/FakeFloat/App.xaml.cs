@@ -7,7 +7,7 @@ using Forms = System.Windows.Forms;
 
 namespace FakeFloat;
 
-public partial class App : System.Windows.Application
+public partial class App : Application
 {
     private Forms.NotifyIcon? _tray;
 

@@ -5,28 +5,28 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Windows.Graphics.DirectX.Direct3D11;
 using WinRT;
+using static Vortice.Direct3D11.D3D11;
 
 namespace FakeFloat.Capture;
 
 internal static class Direct3D11Helper
 {
     private static readonly Guid Id3D11Texture2D = new("6f15aaf2-d208-4e89-9ab4-489535d34f9c");
+    private static readonly FeatureLevel[] FeatureLevels =
+    [
+        FeatureLevel.Level_11_1,
+        FeatureLevel.Level_11_0,
+        FeatureLevel.Level_10_1,
+        FeatureLevel.Level_10_0
+    ];
 
     public static (ID3D11Device Device, ID3D11DeviceContext Context, IDirect3DDevice WinRtDevice) CreateDevices()
     {
-        FeatureLevel[] levels =
-        [
-            FeatureLevel.Level_11_1,
-            FeatureLevel.Level_11_0,
-            FeatureLevel.Level_10_1,
-            FeatureLevel.Level_10_0
-        ];
-
-        if (!TryCreateDevice(DriverType.Hardware, levels, out ID3D11Device? device, out ID3D11DeviceContext? context)
+        if (!TryCreateDevice(DriverType.Hardware, out ID3D11Device? device, out ID3D11DeviceContext? context)
             || device is null
             || context is null)
         {
-            if (!TryCreateDevice(DriverType.Warp, levels, out device, out context)
+            if (!TryCreateDevice(DriverType.Warp, out device, out context)
                 || device is null
                 || context is null)
             {
@@ -40,21 +40,17 @@ internal static class Direct3D11Helper
 
     private static bool TryCreateDevice(
         DriverType driverType,
-        FeatureLevel[] levels,
         out ID3D11Device? device,
         out ID3D11DeviceContext? context)
     {
-        Result result = D3D11.D3D11CreateDevice(
-            IntPtr.Zero,
+        Result result = D3D11CreateDevice(
+            null,
             driverType,
-            IntPtr.Zero,
-            (uint)DeviceCreationFlags.BgraSupport,
-            levels,
-            (uint)levels.Length,
-            D3D11.SdkVersion,
+            DeviceCreationFlags.BgraSupport,
+            FeatureLevels,
             out ID3D11Device createdDevice,
-            out FeatureLevel _,
             out ID3D11DeviceContext createdContext);
+
         if (result.Failure)
         {
             device = null;
@@ -64,7 +60,7 @@ internal static class Direct3D11Helper
 
         device = createdDevice;
         context = createdContext;
-        return device is not null && context is not null;
+        return true;
     }
 
     public static IDirect3DDevice CreateWinRtDevice(ID3D11Device device)

@@ -1,0 +1,14 @@
+global using Application = System.Windows.Application;
+global using MessageBox = System.Windows.MessageBox;
+global using Button = System.Windows.Controls.Button;
+global using ComboBox = System.Windows.Controls.ComboBox;
+global using ComboBoxItem = System.Windows.Controls.ComboBoxItem;
+global using ListBox = System.Windows.Controls.ListBox;
+global using Slider = System.Windows.Controls.Slider;
+global using RadioButton = System.Windows.Controls.RadioButton;
+global using UserControl = System.Windows.Controls.UserControl;
+global using Color = System.Windows.Media.Color;
+global using Point = System.Windows.Point;
+global using MouseEventArgs = System.Windows.Input.MouseEventArgs;
+global using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+global using MouseButtonEventArgs = System.Windows.Input.MouseButtonEventArgs;

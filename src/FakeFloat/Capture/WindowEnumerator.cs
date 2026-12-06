@@ -64,7 +64,7 @@ internal static class WindowEnumerator
         }
 
         IntPtr owner = NativeMethods.GetWindow(hWnd, NativeMethods.GwOwner);
-        nint exStyle = NativeMethods.GetWindowLongPtr(hWnd, NativeMethods.GwlExStyle).ToInt64();
+        long exStyle = NativeMethods.GetWindowLongPtr(hWnd, NativeMethods.GwlExStyle).ToInt64();
         bool isTool = (exStyle & NativeMethods.WsExToolWindow) != 0;
         bool isApp = (exStyle & NativeMethods.WsExAppWindow) != 0;
         if (isTool && !isApp)

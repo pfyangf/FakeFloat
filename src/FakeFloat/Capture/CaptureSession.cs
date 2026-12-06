@@ -245,7 +245,7 @@ internal sealed class CaptureSession : IDisposable
         }
     }
 
-    private unsafe void EnsureStaging(Texture2DDescription sourceDescription)
+    private void EnsureStaging(Texture2DDescription sourceDescription)
     {
         if (_staging is not null
             && _staging.Description.Width == sourceDescription.Width
@@ -269,7 +269,7 @@ internal sealed class CaptureSession : IDisposable
             CPUAccessFlags = CpuAccessFlags.Read,
             MiscFlags = ResourceOptionFlags.None
         };
-        _staging = _gpu.Device.CreateTexture2D(stagingDescription, (void*)null);
+        _staging = _gpu.Device.CreateTexture2D(stagingDescription);
     }
 
     private static void TrySetCursorCapture(GraphicsCaptureSession session, bool enabled)
@@ -282,16 +282,25 @@ internal sealed class CaptureSession : IDisposable
 
     private static void TrySetBorderRequired(GraphicsCaptureSession session, bool required)
     {
-        if (ApiInformation.IsPropertyPresent("Windows.Graphics.Capture.GraphicsCaptureSession", nameof(GraphicsCaptureSession.IsBorderRequired)))
+        // IsBorderRequired is only available on newer Windows builds; keep this reflection-based
+        // so the project still compiles against the 19041 targeting pack.
+        try
         {
-            try
+            System.Reflection.PropertyInfo? property = session.GetType().GetProperty("IsBorderRequired");
+            if (property is null || !property.CanWrite)
             {
-                session.IsBorderRequired = required;
+                return;
             }
-            catch (UnauthorizedAccessException)
-            {
-                // Unpackaged apps may not be allowed to hide the system capture border.
-            }
+
+            property.SetValue(session, required);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Unpackaged apps may not be allowed to hide the system capture border.
+        }
+        catch (Exception)
+        {
+            // Older OS builds simply lack the property implementation.
         }
     }
 }
