@@ -1,0 +1,171 @@
+name: Build installer and release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "installer/**"
+      - "scripts/**"
+      - ".github/workflows/release.yml"
+      - "FakeFloat.sln"
+      - "README.md"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without leading v (default 1.0.0)"
+        required: false
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-installer
+  cancel-in-progress: false
+
+jobs:
+  windows-installer:
+    name: Publish + Inno Setup (win-x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $version = "${{ github.event.inputs.version }}"
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            $version = "1.0.0"
+          }
+          $version = $version.Trim().TrimStart('v', 'V')
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Version must look like 1.0.0, got: $version"
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=v$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Using version $version (tag v$version)"
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish self-contained win-x64
+        shell: pwsh
+        run: |
+          $version = "${{ steps.ver.outputs.version }}"
+          $out = Join-Path $pwd "publish\win-x64"
+          if (Test-Path $out) { Remove-Item -Recurse -Force $out }
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          dotnet publish "src\FakeFloat\FakeFloat.csproj" `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishReadyToRun=true `
+            -p:Version=$version `
+            -p:AssemblyVersion="$version.0" `
+            -p:FileVersion="$version.0" `
+            -o $out
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+          if (-not (Test-Path (Join-Path $out "FakeFloat.exe"))) {
+            throw "FakeFloat.exe missing after publish"
+          }
+
+      - name: Ensure Inno Setup
+        shell: pwsh
+        run: |
+          $isccCandidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          )
+          $found = $isccCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          if (-not $found) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed" }
+          }
+
+      - name: Build installer
+        id: installer
+        shell: pwsh
+        run: |
+          $version = "${{ steps.ver.outputs.version }}"
+          $publishDir = Join-Path $pwd "publish\win-x64"
+          $iscc = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          if (-not $iscc) {
+            $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not $iscc) { throw "ISCC.exe not found" }
+
+          & $iscc "/DMyAppVersion=$version" "/DPublishDir=$publishDir" "installer\FakeFloat.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+          $installer = Get-ChildItem "installer\Output\FakeFloat-Setup-*.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $installer) { throw "Installer not found in installer\Output" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $installer.FullName).Hash
+          $sizeMb = [math]::Round($installer.Length / 1MB, 1)
+          Write-Host "Built $($installer.Name) ($sizeMb MB)"
+          Write-Host "SHA-256: $hash"
+          "path=$($installer.FullName)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "name=$($installer.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "sha256=$hash" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FakeFloat-Setup-${{ steps.ver.outputs.version }}
+          path: ${{ steps.installer.outputs.path }}
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.ver.outputs.tag }}"
+          $version = "${{ steps.ver.outputs.version }}"
+          $installer = "${{ steps.installer.outputs.path }}"
+          $sha = "${{ steps.installer.outputs.sha256 }}"
+          $title = "FakeFloat $version"
+          $notes = @"
+          ## FakeFloat $version
+
+          Windows x64 安装包（自包含运行时，无需另行安装 .NET）。
+
+          ### 安装
+
+          1. 下载 ``$([IO.Path]::GetFileName($installer))``
+          2. 双击运行安装向导（默认安装到当前用户目录，一般不需要管理员权限）
+          3. 可在开始菜单找到 FakeFloat；也可勾选创建桌面快捷方式
+
+          ### 校验
+
+          SHA-256: ``$sha``
+
+          ### 说明
+
+          - 安装包目前**未做代码签名**，Windows SmartScreen / 浏览器可能提示“未知发布者”，属预期现象。确认来源为本仓库 Release 后即可继续安装。
+          - 支持 Windows 10 2004+ / Windows 11 x64。
+          - 卸载：Windows「已安装的应用」或开始菜单中的卸载项。
+          "@
+
+          gh release view $tag --json tagName 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag already exists; updating assets and notes"
+            gh release edit $tag --title $title --notes $notes
+            if ($LASTEXITCODE -ne 0) { throw "gh release edit failed" }
+            gh release upload $tag $installer --clobber
+            if ($LASTEXITCODE -ne 0) { throw "gh release upload failed" }
+          } else {
+            Write-Host "Creating release $tag"
+            gh release create $tag $installer --title $title --notes $notes
+            if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+          }
+
+          Write-Host "Release URL: https://github.com/${{ github.repository }}/releases/tag/$tag"

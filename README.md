@@ -100,6 +100,8 @@ dotnet publish src\FakeFloat\FakeFloat.csproj -c Release -r win-x64 --self-conta
 仓库包含 `.github/workflows/release.yml`：在具备 `workflow` 权限的环境下推送到 `main`，或手动运行 **Build installer and release** 后，GitHub Actions 会在 `windows-latest` 上自动构建，并把安装包挂到对应的 [GitHub Release](https://github.com/pfyangf/FakeFloat/releases)（例如 `v1.0.0`）。
 
 也可直接从本仓库的 [Releases](https://github.com/pfyangf/FakeFloat/releases) 下载已经打好的 `FakeFloat-Setup-*.exe`。
+若要启用自动构建：把 `installer/github-actions-release.yml` 复制为 `.github/workflows/release.yml` 并推送（需要 GitHub token 具备 `workflow` 权限），或在 GitHub 网页上新建同名 workflow。
+
 
 ## 使用说明
 
@@ -139,6 +141,7 @@ src/FakeFloat/                 WPF 应用项目
   Windows/                     浮窗与区域选择
   Services/FloaterManager.cs   多浮窗管理
 installer/FakeFloat.iss        Inno Setup 安装脚本
+installer/ChineseSimplified.isl 安装向导简体中文语言包
+installer/github-actions-release.yml  CI workflow 模板（复制到 .github/workflows/release.yml）
 scripts/build-installer.ps1    本机一键发布并打包
-.github/workflows/release.yml  在 Windows runner 上构建并发布安装包
 ```
