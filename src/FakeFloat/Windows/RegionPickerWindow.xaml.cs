@@ -1,5 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
+using MouseEventArgs = System.Windows.Input.MouseEventArgs;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using System.Windows.Interop;
 using System.Windows.Media;
 using FakeFloat.Models;

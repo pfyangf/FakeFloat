@@ -161,14 +161,14 @@ internal static class NativeMethods
 }
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct POINT
+public struct POINT
 {
     public int X;
     public int Y;
 }
 
 [StructLayout(LayoutKind.Sequential)]
-internal struct RECT
+public struct RECT
 {
     public int Left;
     public int Top;
@@ -198,7 +198,7 @@ internal struct RECT
 }
 
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-internal struct MONITORINFOEX
+public struct MONITORINFOEX
 {
     public int Size;
     public RECT Monitor;
@@ -209,7 +209,7 @@ internal struct MONITORINFOEX
 }
 
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-internal struct DISPLAY_DEVICE
+public struct DISPLAY_DEVICE
 {
     public int cb;
     [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)]

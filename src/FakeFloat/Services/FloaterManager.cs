@@ -9,7 +9,7 @@ using Windows.Graphics.Capture;
 
 namespace FakeFloat.Services;
 
-internal sealed class FloaterManager : IDisposable
+public sealed class FloaterManager : IDisposable
 {
     private readonly object _deviceSync = new();
     private CaptureGpu? _gpu;
