@@ -1,12 +1,12 @@
-;#define MyAppName "FakeFloat"
+#define MyAppName "FakeFloat"
+#define MyAppPublisher "Pengfei Yang"
+
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.0"
 #endif
-#ifndef MyAppPublisher
-  #define MyAppPublisher "Pengfei Yang"
-#endif
+
 #ifndef PublishDir
-  #define PublishDir "..\publish\win-x64"
+#define PublishDir "..\publish\win-x64"
 #endif
 
 [Setup]
@@ -40,17 +40,16 @@ MinVersion=10.0.19041
 AllowNoIcons=yes
 CloseApplications=yes
 RestartApplications=no
-InfoBeforeFile=
 
 [Languages]
-Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\FakeFloat.exe"; WorkingDir: "{app}"
@@ -59,9 +58,3 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\FakeFloat.exe"; WorkingDir:
 
 [Run]
 Filename: "{app}\FakeFloat.exe"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
-
-[Code]
-function InitializeSetup(): Boolean;
-begin
-  Result := True;
-end;
