@@ -65,12 +65,32 @@ internal static class Direct3D11Helper
 
     public static IDirect3DDevice CreateWinRtDevice(ID3D11Device device)
     {
+        ArgumentNullException.ThrowIfNull(device);
+
         using IDXGIDevice dxgiDevice = device.QueryInterface<IDXGIDevice>();
-        int hr = Native.NativeMethods.CreateDirect3D11DeviceFromDXGIDevice(dxgiDevice.NativePointer, out IntPtr inspectable);
+
+        IntPtr dxgiPointer = dxgiDevice.NativePointer;
+        if (dxgiPointer == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("DXGI 设备指针为空，无法创建 WinRT Direct3D 设备。");
+        }
+
+        int hr = Native.NativeMethods.CreateDirect3D11DeviceFromDXGIDevice(dxgiPointer, out IntPtr inspectable);
         Marshal.ThrowExceptionForHR(hr);
+        if (inspectable == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("CreateDirect3D11DeviceFromDXGIDevice 返回了空的 WinRT 设备指针。");
+        }
+
         try
         {
-            return MarshalInspectable<IDirect3DDevice>.FromAbi(inspectable);
+            IDirect3DDevice? winRtDevice = MarshalInspectable<IDirect3DDevice>.FromAbi(inspectable);
+            if (winRtDevice is null)
+            {
+                throw new InvalidOperationException("无法把 DXGI 设备包装为 WinRT IDirect3DDevice（结果为空）。");
+            }
+
+            return winRtDevice;
         }
         finally
         {

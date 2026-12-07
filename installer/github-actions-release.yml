@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version without leading v (default 1.0.0)"
+        description: "Release version without leading v (default 1.0.1)"
         required: false
-        default: "1.0.0"
+        default: "1.0.1"
 
 permissions:
   contents: write
@@ -38,7 +38,7 @@ jobs:
         run: |
           $version = "${{ github.event.inputs.version }}"
           if ([string]::IsNullOrWhiteSpace($version)) {
-            $version = "1.0.0"
+            $version = "1.0.1"
           }
           $version = $version.Trim().TrimStart('v', 'V')
           if ($version -notmatch '^\d+\.\d+\.\d+$') {

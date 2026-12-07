@@ -10,13 +10,29 @@ internal static class GraphicsCaptureItemFactory
 
     public static GraphicsCaptureItem CreateForWindow(IntPtr hwnd)
     {
-        var interop = GetInterop();
+        if (hwnd == IntPtr.Zero)
+        {
+            throw new ArgumentException("窗口句柄无效。", nameof(hwnd));
+        }
+
+        IGraphicsCaptureItemInterop interop = GetInterop();
         Guid iid = GraphicsCaptureItemIid;
         int hr = interop.CreateForWindow(hwnd, ref iid, out IntPtr unknown);
         Marshal.ThrowExceptionForHR(hr);
+        if (unknown == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("无法为该窗口创建捕获项（系统返回了空指针）。");
+        }
+
         try
         {
-            return MarshalInterface<GraphicsCaptureItem>.FromAbi(unknown);
+            GraphicsCaptureItem? item = MarshalInterface<GraphicsCaptureItem>.FromAbi(unknown);
+            if (item is null)
+            {
+                throw new InvalidOperationException("无法为该窗口创建捕获项（WinRT 对象为空）。");
+            }
+
+            return item;
         }
         finally
         {
@@ -26,13 +42,29 @@ internal static class GraphicsCaptureItemFactory
 
     public static GraphicsCaptureItem CreateForMonitor(IntPtr hMonitor)
     {
-        var interop = GetInterop();
+        if (hMonitor == IntPtr.Zero)
+        {
+            throw new ArgumentException("显示器句柄无效。", nameof(hMonitor));
+        }
+
+        IGraphicsCaptureItemInterop interop = GetInterop();
         Guid iid = GraphicsCaptureItemIid;
         int hr = interop.CreateForMonitor(hMonitor, ref iid, out IntPtr unknown);
         Marshal.ThrowExceptionForHR(hr);
+        if (unknown == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("无法为该显示器创建捕获项（系统返回了空指针）。");
+        }
+
         try
         {
-            return MarshalInterface<GraphicsCaptureItem>.FromAbi(unknown);
+            GraphicsCaptureItem? item = MarshalInterface<GraphicsCaptureItem>.FromAbi(unknown);
+            if (item is null)
+            {
+                throw new InvalidOperationException("无法为该显示器创建捕获项（WinRT 对象为空）。");
+            }
+
+            return item;
         }
         finally
         {
@@ -42,29 +74,28 @@ internal static class GraphicsCaptureItemFactory
 
     private static IGraphicsCaptureItemInterop GetInterop()
     {
-        IObjectReference factory = ActivationFactory.Get("Windows.Graphics.Capture.GraphicsCaptureItem");
-        Guid iid = typeof(IGraphicsCaptureItemInterop).GUID;
-        IntPtr factoryPtr = factory.ThisPtr;
-        Marshal.ThrowExceptionForHR(Marshal.QueryInterface(factoryPtr, ref iid, out IntPtr interopPtr));
-        try
+        // Prefer the CsWinRT projection helper. The older ActivationFactory +
+        // Marshal.GetObjectForIUnknown path can yield a null RCW and then NRE
+        // on the first CreateForWindow/CreateForMonitor call.
+        IGraphicsCaptureItemInterop? interop = GraphicsCaptureItem.As<IGraphicsCaptureItemInterop>();
+        if (interop is null)
         {
-            return (IGraphicsCaptureItemInterop)Marshal.GetObjectForIUnknown(interopPtr);
+            throw new InvalidOperationException("无法获取 Windows 图形捕获互操作接口（GraphicsCaptureItem.As 返回空）。");
         }
-        finally
-        {
-            Marshal.Release(interopPtr);
-        }
+
+        return interop;
     }
 
-    [ComImport]
-    [Guid("3628E81B-3CAC-4C60-B7F4-23CE0E0C3356")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IGraphicsCaptureItemInterop
-    {
-        [PreserveSig]
-        int CreateForWindow(IntPtr window, [In] ref Guid iid, out IntPtr result);
+}
 
-        [PreserveSig]
-        int CreateForMonitor(IntPtr monitor, [In] ref Guid iid, out IntPtr result);
-    }
+[ComImport]
+[Guid("3628E81B-3CAC-4C60-B7F4-23CE0E0C3356")]
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IGraphicsCaptureItemInterop
+{
+    [PreserveSig]
+    int CreateForWindow(IntPtr window, [In] ref Guid iid, out IntPtr result);
+
+    [PreserveSig]
+    int CreateForMonitor(IntPtr monitor, [In] ref Guid iid, out IntPtr result);
 }

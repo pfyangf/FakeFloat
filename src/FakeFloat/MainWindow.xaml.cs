@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using System.Runtime.InteropServices;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -219,7 +220,33 @@ public partial class MainWindow : Window
 
     private static string BuildErrorMessage(Exception ex)
     {
-        string detail = string.IsNullOrWhiteSpace(ex.Message) ? ex.GetType().Name : ex.Message;
-        return "创建浮窗失败。常见原因包括：源窗口已关闭或最小化、该窗口以管理员权限运行、内容受 DRM 保护，或系统不允许捕获。\n\n" + detail;
+        Exception root = ex;
+        while (root.InnerException is not null)
+        {
+            root = root.InnerException;
+        }
+
+        string detail = string.IsNullOrWhiteSpace(root.Message) ? root.GetType().Name : root.Message;
+
+        // Programming / interop null bugs should not be disguised as "capture denied".
+        if (root is NullReferenceException or InvalidCastException or ArgumentNullException)
+        {
+            string stack = root.StackTrace ?? ex.StackTrace ?? "";
+            if (stack.Length > 1200)
+            {
+                stack = stack[..1200] + "...";
+            }
+
+            return "创建浮窗时发生内部错误（" + root.GetType().Name + "）：\n" + detail +
+                   "\n\n这通常是程序缺陷，而不是窗口最小化、权限或 DRM 问题。\n\n" + stack;
+        }
+
+        if (root is UnauthorizedAccessException or COMException)
+        {
+            return "创建浮窗失败。常见原因包括：源窗口已关闭或最小化、该窗口以管理员权限运行、内容受 DRM 保护，或系统不允许捕获。\n\n" + detail;
+        }
+
+        return "创建浮窗失败：\n" + detail +
+               "\n\n若源窗口已最小化、以管理员权限运行、受 DRM 保护，或系统拒绝捕获，也可能出现此问题。";
     }
 }

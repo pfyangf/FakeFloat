@@ -2,7 +2,7 @@
 #define MyAppPublisher "Pengfei Yang"
 
 #ifndef MyAppVersion
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #endif
 
 #ifndef PublishDir
@@ -28,6 +28,7 @@ OutputDir=Output
 OutputBaseFilename=FakeFloat-Setup-{#MyAppVersion}
 SetupIconFile=..\src\FakeFloat\Assets\fakefloat.ico
 UninstallDisplayIcon={app}\FakeFloat.exe
+UninstallDisplayName={#MyAppName}
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -40,6 +41,9 @@ MinVersion=10.0.19041
 AllowNoIcons=yes
 CloseApplications=yes
 RestartApplications=no
+SetupLogging=yes
+; Shortcuts are created out-of-process in [Code]. In-process [Icons] / IShellLink
+; has crashed Setup.exe via virtdisk.dll on some machines during Start Menu creation.
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
@@ -50,11 +54,59 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "create-shortcuts.ps1"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
-[Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\FakeFloat.exe"; WorkingDir: "{app}"
-Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\FakeFloat.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+; Clean leftovers from FakeFloat 1.0.0 Start Menu group installs / crashes.
+[InstallDelete]
+Type: files; Name: "{userprograms}\FakeFloat\FakeFloat.lnk"
+Type: files; Name: "{userprograms}\FakeFloat\Uninstall FakeFloat.lnk"
+Type: files; Name: "{userprograms}\FakeFloat\卸载 FakeFloat.lnk"
+Type: dirifempty; Name: "{userprograms}\FakeFloat"
+
+[UninstallDelete]
+Type: files; Name: "{userprograms}\FakeFloat.lnk"
+Type: files; Name: "{userdesktop}\FakeFloat.lnk"
+Type: files; Name: "{userprograms}\FakeFloat\FakeFloat.lnk"
+Type: files; Name: "{userprograms}\FakeFloat\Uninstall FakeFloat.lnk"
+Type: files; Name: "{userprograms}\FakeFloat\卸载 FakeFloat.lnk"
+Type: dirifempty; Name: "{userprograms}\FakeFloat"
 
 [Run]
 Filename: "{app}\FakeFloat.exe"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  AppExe, AppDir, StartMenuLnk, DesktopLnk, ScriptPath, Args: String;
+  ResultCode: Integer;
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+
+  AppExe := ExpandConstant('{app}\FakeFloat.exe');
+  AppDir := ExpandConstant('{app}');
+  StartMenuLnk := ExpandConstant('{userprograms}\FakeFloat.lnk');
+  DesktopLnk := ExpandConstant('{userdesktop}\FakeFloat.lnk');
+  ScriptPath := ExpandConstant('{tmp}\create-shortcuts.ps1');
+
+  Args :=
+    '-NoProfile -ExecutionPolicy Bypass -File "' + ScriptPath +
+    '" -AppExe "' + AppExe +
+    '" -WorkingDir "' + AppDir +
+    '" -StartMenuLnk "' + StartMenuLnk + '"';
+
+  if WizardIsTaskSelected('desktopicon') then
+    Args := Args + ' -DesktopLnk "' + DesktopLnk + '"';
+
+  if not Exec('powershell.exe', Args, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  begin
+    Log('Failed to launch shortcut helper.');
+    Exit;
+  end;
+
+  if ResultCode <> 0 then
+    Log('Shortcut helper exited with code ' + IntToStr(ResultCode) + '; install continues.')
+  else
+    Log('Shortcuts created via out-of-process helper.');
+end;
+

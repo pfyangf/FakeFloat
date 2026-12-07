@@ -42,6 +42,8 @@ ARM64 不是当前的一等目标。
 
 当前安装包**未做代码签名**。Windows SmartScreen 或浏览器可能提示「未知发布者」——只要确认文件来自上述 GitHub Release，即可选择「仍要运行 / 保留」。
 
+若你装过 1.0.0 且安装程序在「正在创建快捷方式」时崩溃：先在「已安装的应用」里卸载残留的 FakeFloat（如有），再删除 `%AppData%\Microsoft\Windows\Start Menu\Programs\FakeFloat` 文件夹（如存在），然后安装新版本。1.0.1 起开始菜单快捷方式改为进程外创建，并会清理上述旧目录。
+
 若 Release 尚不可用，也可到仓库的 [Actions](https://github.com/pfyangf/FakeFloat/actions/workflows/release.yml) 里下载同一次构建产出的 Artifact（需登录 GitHub）。
 
 ## 如何构建和运行
@@ -88,16 +90,16 @@ dotnet publish src\FakeFloat\FakeFloat.csproj -c Release -r win-x64 --self-conta
 需要额外安装 [Inno Setup 6](https://jrsoftware.org/isinfo.php)（也可用 Chocolatey：`choco install innosetup -y`）。
 
 ```powershell
-# 默认生成 installer\Output\FakeFloat-Setup-1.0.0.exe
+# 默认生成 installer\Output\FakeFloat-Setup-1.0.1.exe
 .\scripts\build-installer.ps1
 
 # 或指定版本号
-.\scripts\build-installer.ps1 -Version 1.0.1
+.\scripts\build-installer.ps1 -Version 1.0.2
 ```
 
 脚本会先做 self-contained `win-x64` 发布，再用 `installer\FakeFloat.iss` 生成安装程序（开始菜单快捷方式、可选桌面快捷方式、卸载支持；默认安装到当前用户目录）。
 
-仓库包含 `.github/workflows/release.yml`：在具备 `workflow` 权限的环境下推送到 `main`，或手动运行 **Build installer and release** 后，GitHub Actions 会在 `windows-latest` 上自动构建，并把安装包挂到对应的 [GitHub Release](https://github.com/pfyangf/FakeFloat/releases)（例如 `v1.0.0`）。
+仓库包含 `.github/workflows/release.yml`：在具备 `workflow` 权限的环境下推送到 `main`，或手动运行 **Build installer and release** 后，GitHub Actions 会在 `windows-latest` 上自动构建，并把安装包挂到对应的 [GitHub Release](https://github.com/pfyangf/FakeFloat/releases)（例如 `v1.0.1`）。
 
 也可直接从本仓库的 [Releases](https://github.com/pfyangf/FakeFloat/releases) 下载已经打好的 `FakeFloat-Setup-*.exe`。
 若要启用自动构建：把 `installer/github-actions-release.yml` 复制为 `.github/workflows/release.yml` 并推送（需要 GitHub token 具备 `workflow` 权限），或在 GitHub 网页上新建同名 workflow。

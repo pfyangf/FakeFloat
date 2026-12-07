@@ -101,7 +101,12 @@ public sealed class FloaterManager : IDisposable
         RectInt32? crop)
     {
         EnsureDevices();
-        var session = new CaptureSession(_gpu!)
+        if (_gpu?.WinRtDevice is null)
+        {
+            throw new InvalidOperationException("Direct3D / WinRT 捕获设备尚未就绪。");
+        }
+
+        var session = new CaptureSession(_gpu)
         {
             Fps = fps,
             Crop = crop
